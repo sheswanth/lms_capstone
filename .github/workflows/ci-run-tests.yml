@@ -22,8 +22,10 @@ jobs:
         with:
           python-version: '3.x'
 
+      # Remove: uses: nanoseconds/setup-maven@v2
+      # Add this step to install Maven manually:
       - name: Install Maven
-        uses: nanoseconds/setup-maven@v2
+        run: choco install maven -y
 
       - name: Run full tests to generate reports
         run: mvn test -DfailIfNoTests=false
