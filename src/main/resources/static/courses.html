@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LMS Courses</title>
+    <style>
+        body {
+          font-family: Arial, sans-serif;
+          background: #f4f4f9;
+          padding: 20px;
+        }
+        .container {
+          max-width: 600px;
+          margin: auto;
+          background: white;
+          padding: 20px;
+          border-radius: 8px;
+          box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 { text-align: center; margin-bottom: 20px; }
+        .course {
+          border-bottom: 1px solid #ddd;
+          padding: 10px 0;
+        }
+        button {
+          margin-top: 15px;
+          padding: 10px;
+          border: none;
+          background: #dc3545;
+          color: white;
+          border-radius: 5px;
+          cursor: pointer;
+        }
+        button:hover { background: #b02a37; }
+        #msg { text-align: center; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Available Courses</h2>
+    <div id="coursesList">Loading courses...</div>
+    <p id="msg"></p>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+    async function loadCourses() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        document.getElementById("msg").textContent = "Not logged in! Please login first.";
+        window.location.href = "/login.html";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/courses", {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + token }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          document.getElementById("msg").textContent = "Unauthorized. Try logging in as a Student/Instructor.";
+          return;
+        }
+
+        const data = await res.json();
+        const coursesDiv = document.getElementById("coursesList");
+        coursesDiv.innerHTML = "";
+
+        if (!data || data.length === 0) {
+          coursesDiv.textContent = "No courses available.";
+        } else {
+          data.forEach(course => {
+            const div = document.createElement("div");
+            div.className = "course";
+            div.innerHTML = `<strong>${course.title}</strong><br>${course.description}`;
+            coursesDiv.appendChild(div);
+          });
+        }
+      } catch (err) {
+        document.getElementById("msg").textContent = "Error: " + err.message;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("token");
+      window.location.href = "/login.html";
+    }
+
+    loadCourses();
+</script>
+</body>
+</html>

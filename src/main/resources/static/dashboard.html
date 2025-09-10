@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>LMS Dashboard</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        body{ font-family: Arial, sans-serif; background:#f4f4f9; padding:20px }
+        .wrap{ max-width:1000px; margin:20px auto; background:white; padding:18px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06) }
+        header{ display:flex; justify-content:space-between; align-items:center }
+        section { margin-top:20px }
+        .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:16px }
+        .card{ padding:12px; border:1px solid #eee; border-radius:8px; background:#fff }
+        .hidden{ display:none }
+        input, textarea, select{ width:100%; padding:8px; margin-top:6px; margin-bottom:8px; box-sizing:border-box; }
+        button{ background:#007bff; color:white; padding:8px 12px; border:none; border-radius:6px; cursor:pointer }
+        .danger{ background:#dc3545 }
+        #msg{ margin-top:10px; font-weight:bold }
+        .meta-row{ margin:6px 0; color:#444 }
+        .small{ font-size:13px; color:#666 }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div>
+            <h2 id="welcome">Dashboard</h2>
+            <div class="small" id="emailLine"></div>
+        </div>
+        <div>
+            <span id="roleBadge" class="small"></span>
+            <button id="logoutBtn" class="danger" style="margin-left:12px">Logout</button>
+        </div>
+    </header>
+
+    <div class="grid" style="margin-top:18px">
+        <div class="card">
+            <h3>Courses</h3>
+            <div id="courses">Loading…</div>
+
+            <div id="courseForm" class="hidden" style="margin-top:12px">
+                <h4>Create Course</h4>
+                <input id="courseTitle" placeholder="Title" />
+                <textarea id="courseDesc" placeholder="Description"></textarea>
+                <button id="createCourseBtn">Create Course</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Assignments</h3>
+            <div id="assignments">Loading…</div>
+
+            <div id="assignmentForm" class="hidden" style="margin-top:12px">
+                <h4>Create Assignment</h4>
+                <input id="assnTitle" placeholder="Title" />
+                <textarea id="assnDesc" placeholder="Description"></textarea>
+                <select id="assnCourse"></select>
+                <button id="createAssnBtn">Create Assignment</button>
+            </div>
+        </div>
+    </div>
+
+    <section>
+        <div id="msg"></div>
+    </section>
+</div>
+
+<script>
+    // token key (login.html stores under accessToken)
+    const TOKEN_KEY = 'accessToken';
+
+    /* Redirect to login page */
+    function toLogin(){ window.location.href = '/login.html'; }
+
+    /* escape helper */
+    function esc(s){ return String(s || '').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    /* API helper that includes Authorization header */
+    async function api(path, method='GET', body=null) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) { toLogin(); return { ok:false, status:401 }; }
+      const headers = { 'Authorization': 'Bearer ' + token };
+      if (body !== null) headers['Content-Type'] = 'application/json';
+      try {
+        const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+        let data = null;
+        try { data = await res.json(); } catch(e){ /* no json */ }
+        return { ok: res.ok, status: res.status, data };
+      } catch(e) {
+        console.error('API error', e);
+        return { ok:false, status:0 };
+      }
+    }
+
+    async function loadMe(){
+      const res = await api('/api/me');
+      if (!res.ok) { toLogin(); return null; }
+      return res.data;
+    }
+
+    function showMsg(text, color='red'){
+      const el = document.getElementById('msg');
+      el.style.color = color;
+      el.textContent = text || '';
+    }
+
+    function renderCourses(courses){
+      const el = document.getElementById('courses');
+      if (!courses || courses.length===0) { el.innerHTML = '<em>No courses</em>'; return; }
+      el.innerHTML = courses.map(c => `<div><strong>${esc(c.title)}</strong><div class="small">${esc(c.description||'')}</div></div>`).join('');
+    }
+
+    function renderAssignments(assignments){
+      const el = document.getElementById('assignments');
+      if (!assignments || assignments.length===0) { el.innerHTML = '<em>No assignments</em>'; return; }
+      el.innerHTML = assignments.map(a => `<div><strong>${esc(a.title)}</strong><div class="small">Course: ${esc((a.course && (a.course.title || a.course.id)) || 'N/A')}</div>${esc(a.description||'')}</div>`).join('');
+    }
+
+    function populateCourseSelects(courses){
+      const a = document.getElementById('assnCourse');
+      a.innerHTML = '';
+      if (!courses) return;
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = '-- select course --';
+      a.appendChild(opt);
+      courses.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c.id;
+        o.textContent = c.title;
+        a.appendChild(o);
+      });
+    }
+
+    /* Load all data and wire UI */
+    async function loadAll(){
+      showMsg('');
+      const me = await loadMe();
+      if (!me) return;
+      document.getElementById('welcome').textContent = 'Welcome, ' + (me.name || me.email || 'User');
+      document.getElementById('emailLine').textContent = esc(me.email || '');
+      document.getElementById('roleBadge').textContent = esc(me.role || '');
+
+      // Fetch lists in parallel
+      const [coursesRes, assnRes] = await Promise.all([
+        api('/api/courses'),
+        api('/api/assignments')
+      ]);
+
+      const courses = coursesRes.data || [];
+      const assignments = assnRes.data || [];
+
+      renderCourses(courses);
+      renderAssignments(assignments);
+
+      // show create forms only for INSTRUCTOR / ADMIN
+      const role = (me.role || '').toUpperCase();
+      if (role === 'INSTRUCTOR' || role === 'ADMIN' || role === 'TEACHER') {
+        document.getElementById('courseForm').classList.remove('hidden');
+        document.getElementById('assignmentForm').classList.remove('hidden');
+        populateCourseSelects(courses);
+      }
+    }
+
+    // --- event wiring ---
+    document.getElementById('logoutBtn').addEventListener('click', async function(){
+      // remove client token
+      localStorage.removeItem(TOKEN_KEY);
+      // attempt server logout (POST) — we don't require CSRF meta headers in this dev scaffold
+      try {
+        await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch(e){ /* ignore */ }
+      // redirect to login helper (single redirect)
+      toLogin();
+    });
+
+    document.getElementById('createCourseBtn').addEventListener('click', async function(){
+      const title = document.getElementById('courseTitle').value.trim();
+      const description = document.getElementById('courseDesc').value.trim();
+      if (!title) { showMsg('Course title required'); return; }
+      const r = await api('/api/courses', 'POST', { title, description });
+      if (r.ok) {
+        showMsg('Course created', 'green');
+        loadAll();
+        document.getElementById('courseTitle').value='';
+        document.getElementById('courseDesc').value='';
+      } else showMsg((r.data && r.data.error) ? r.data.error : 'Failed to create course ('+r.status+')');
+    });
+
+    // NOTE: backend expects assignment.course.id — send nested course object
+    document.getElementById('createAssnBtn').addEventListener('click', async function(){
+      const title = document.getElementById('assnTitle').value.trim();
+      const description = document.getElementById('assnDesc').value.trim();
+      const courseId = document.getElementById('assnCourse').value;
+      if (!title || !courseId) { showMsg('Assignment title and course required'); return; }
+      const r = await api('/api/assignments', 'POST', {
+        title,
+        description,
+        course: { id: Number(courseId) }  // <-- important: nested object expected by backend
+      });
+      if (r.ok) {
+        showMsg('Assignment created', 'green');
+        loadAll();
+        document.getElementById('assnTitle').value='';
+        document.getElementById('assnDesc').value='';
+      }
+      else showMsg((r.data && r.data.error) ? r.data.error : 'Failed to create assignment ('+r.status+')');
+    });
+
+    // start
+    loadAll().catch(e => console.error('loadAll error', e));
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sign in</title>
+  <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}" />
+  <style>
+    body { font-family: Arial,Helvetica,sans-serif; margin: 32px; }
+    .box { max-width:420px; padding:18px; border-radius:8px; box-shadow:0 1px 6px rgba(0,0,0,.08); }
+    label { display:block; margin:6px 0; }
+    input { width:100%; padding:8px; box-sizing:border-box; }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h1>Sign in</h1>
+
+  <form th:action="@{/signin}" method="post">
+    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+    <label>Email
+      <input type="text" name="username" required />
+    </label>
+
+    <label>Password
+      <input type="password" name="password" required />
+    </label>
+
+    <button type="submit">Sign in</button>
+  </form>
+
+  <p style="margin-top:12px"><a th:href="@{/register}">Register</a></p>
+</div>
+</body>
+</html>

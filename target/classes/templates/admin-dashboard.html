@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Admin Dashboard</title>
+
+    <!-- CSRF meta tags (Thymeleaf fills these values). Use th:if to avoid SpEL null errors. -->
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+
+    <style>
+        body{font-family:Arial,Helvetica,sans-serif;margin:24px}
+        label{display:block;margin:6px 0}
+        input,textarea{width:100%;padding:6px;box-sizing:border-box}
+        .small{width:240px}
+    </style>
+</head>
+<body>
+<h1>Admin Dashboard</h1>
+<p>Welcome, Admin. You can create / manage courses here.</p>
+
+<div style="max-width:720px">
+    <h2>Create New Course</h2>
+    <form id="createCourseForm">
+        <label>Title
+            <input id="title" name="title" required class="small"/>
+        </label>
+        <label>Description
+            <textarea id="description" name="description" rows="3"></textarea>
+        </label>
+        <button type="submit">Create Course</button>
+        <span id="status" style="margin-left:12px;color:#333"></span>
+    </form>
+
+    <h2>All Courses</h2>
+    <div id="allCourses">Loading courses...</div>
+
+    <!-- logout (secure POST) -->
+    <form th:action="@{/logout}" method="post" style="margin-top:18px">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" style="background:none;border:0;color:blue;text-decoration:underline;cursor:pointer">Logout</button>
+    </form>
+</div>
+
+<script>
+    // read csrf meta (Thymeleaf must fill them)
+    const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+    const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+    const csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : null;
+    const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+
+    async function fetchJson(url, opts = {}) {
+      const r = await fetch(url, { credentials: 'same-origin', ...opts });
+      if (!r.ok) {
+        const text = await r.text().catch(()=>'');
+        const err = new Error('HTTP ' + r.status + (text ? ': ' + text : ''));
+        err.status = r.status;
+        err.body = text;
+        throw err;
+      }
+      return r.json();
+    }
+
+    async function loadCourses() {
+      try {
+        const courses = await fetchJson('/api/courses');
+        const el = document.getElementById('allCourses');
+        if (!courses || courses.length === 0) { el.innerHTML = '<p>No courses available.</p>'; return; }
+        el.innerHTML = '<ul>' + courses.map(c => `<li><strong>${escapeHtml(c.title)}</strong> — ${escapeHtml(c.description||'')}</li>`).join('') + '</ul>';
+      } catch (err) {
+        console.error(err);
+        document.getElementById('allCourses').innerHTML = '<p>Unable to load courses.</p>';
+      }
+    }
+
+    async function onCreate(e) {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const description = document.getElementById('description').value.trim();
+      document.getElementById('status').textContent = 'Saving...';
+      try {
+        await fetch('/api/courses', {
+          method: 'POST',
+          credentials: 'same-origin',               // send session cookie
+          headers: {
+            'Content-Type': 'application/json',
+            ...(csrfToken ? { [csrfHeader]: csrfToken } : {})
+          },
+          body: JSON.stringify({ title, description })
+        }).then(async r => {
+          if (!r.ok) {
+            const txt = await r.text().catch(()=>r.statusText);
+            throw new Error(`Status ${r.status}: ${txt}`);
+          }
+          return r.json();
+        });
+        document.getElementById('status').textContent = 'Created';
+        document.getElementById('createCourseForm').reset();
+        await loadCourses();
+      } catch (err) {
+        console.error('Create error', err);
+        document.getElementById('status').textContent = 'Failed to create course';
+        alert('Failed to create course: ' + (err.message || err));
+      } finally {
+        setTimeout(()=> document.getElementById('status').textContent = '', 3000);
+      }
+    }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    document.getElementById('createCourseForm').addEventListener('submit', onCreate);
+    loadCourses();
+</script>
+</body>
+</html>

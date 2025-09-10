@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8" />
+    <title>LMS Login</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        body { font-family: Arial, sans-serif; background:#f4f4f9; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
+        .box { background:#fff; padding:24px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06); width:360px; max-width:94%; }
+        h2 { text-align:center; margin:0 0 12px; }
+        input { width:100%; padding:10px; margin:8px 0; border:1px solid #ddd; border-radius:6px; box-sizing:border-box; }
+        button { width:100%; padding:10px; margin-top:12px; border:none; background:#007bff; color:#fff; border-radius:6px; cursor:pointer; font-size:16px; }
+        button:hover { background:#0056b3; }
+        .small-link { display:block; text-align:center; margin-top:10px; color:#007bff; text-decoration:none; }
+        .msg { text-align:center; margin-top:10px; font-weight:600; min-height:20px; }
+        .hint { font-size:13px; color:#666; text-align:center; margin-top:8px; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>LMS Sign In</h2>
+
+    <!-- Spring Security expects POST /login with username & password -->
+    <form th:action="@{/login}" method="post" autocomplete="on">
+        <input type="text" name="username" placeholder="Email or username" required autofocus />
+        <input type="password" name="password" placeholder="Password" required />
+        <!-- CSRF token -->
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <button type="submit">Login</button>
+    </form>
+
+    <!-- Show messages -->
+    <p th:if="${param.error}" class="msg">❌ Invalid username or password</p>
+    <p th:if="${param.logout}" class="msg" style="color:green">✅ You have been logged out</p>
+
+    <p class="hint">Don't have an account? <a th:href="@{/register}" class="small-link">Register here</a></p>
+</div>
+</body>
+</html>

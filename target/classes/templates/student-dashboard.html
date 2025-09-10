@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Student Dashboard</title>
+
+    <!-- CSRF meta tags -->
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin: 24px; }
+        h1 { margin-bottom: 6px; }
+        .card { max-width: 860px; padding: 12px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .small { width: 240px; }
+        ul { padding-left: 20px; }
+        .muted { color: #666; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Student Dashboard</h1>
+    <p class="muted">Welcome — view the courses you're enrolled in and available quizzes.</p>
+
+    <section>
+        <h2>My Courses</h2>
+        <div id="myCourses">Loading your courses...</div>
+    </section>
+
+    <section style="margin-top:18px">
+        <h2>Available Quizzes</h2>
+        <div id="myQuizzes">Loading quizzes...</div>
+    </section>
+
+    <!-- logout (POST with CSRF) -->
+    <form th:action="@{/logout}" method="post" style="margin-top:18px">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <button type="submit" style="background:none;border:0;color:blue;text-decoration:underline;cursor:pointer">
+            Logout
+        </button>
+    </form>
+</div>
+
+<script>
+    // read CSRF meta tags emitted by Thymeleaf (if present)
+    const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
+    const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+    const csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : null;
+    const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+
+    async function fetchJson(url, opts = {}) {
+        const r = await fetch(url, { credentials: 'same-origin', ...opts });
+        if (!r.ok) {
+            const text = await r.text().catch(()=>'');
+            const err = new Error('HTTP ' + r.status + (text ? ': ' + text : ''));
+            err.status = r.status;
+            err.body = text;
+            throw err;
+        }
+        return r.json();
+    }
+
+    async function loadCourses() {
+        const el = document.getElementById('myCourses');
+        try {
+            const courses = await fetchJson('/api/courses/my-courses');
+            if (!courses || courses.length === 0) {
+                el.innerHTML = '<p>No courses enrolled.</p>';
+                return;
+            }
+            el.innerHTML = '<ul>' + courses.map(c => `<li><strong>${escapeHtml(c.title || c.name)}</strong> — ${escapeHtml(c.description || '')}</li>`).join('') + '</ul>';
+        } catch (err) {
+            console.error('Failed to load courses:', err);
+            el.innerHTML = '<p>Unable to load courses.</p>';
+        }
+    }
+
+    async function loadQuizzes() {
+        const el = document.getElementById('myQuizzes');
+        try {
+            // adjust endpoint if your API uses a different path
+            const quizzes = await fetchJson('/api/quizzes/my-quizzes');
+            if (!quizzes || quizzes.length === 0) {
+                el.innerHTML = '<p>No quizzes available.</p>';
+                return;
+            }
+            el.innerHTML = '<ul>' + quizzes.map(q => `<li><strong>${escapeHtml(q.title)}</strong> — ${escapeHtml(q.description || '')}</li>`).join('') + '</ul>';
+        } catch (err) {
+            console.error('Failed to load quizzes:', err);
+            el.innerHTML = '<p>Unable to load quizzes.</p>';
+        }
+    }
+
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    // initialize
+    loadCourses();
+    loadQuizzes();
+</script>
+</body>
+</html>

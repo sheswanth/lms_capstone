@@ -1,0 +1,36 @@
+name: CI - AI Regression Pipeline
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  run-tests:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      - name: Install Maven
+        uses: nanoseconds/setup-maven@v2
+
+      - name: Run full tests to generate reports
+        run: mvn test -DfailIfNoTests=false
+
+      - name: Parse results and run pipeline
+        run: |
+          python ml/parse_surefire.py --output test-history/history.jsonl
+          python ml/flaky_detector.py test-history/history.jsonl
+          python ml/prioritize.py --top 50 > tests_to_run.txt
+          pwsh -NoProfile -Command .\ml\run_all.ps1 -Top 50

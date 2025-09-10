@@ -1,0 +1,5 @@
+test_name,recent_runs,recent_fails,fail_rate,is_flaky
+com.example.lms.LmsApplicationTests#contextLoads,4,0,0.0,False
+com.example.lms.SampleTest#testValidLogin,2,0,0.0,False
+com.example.lms.SampleTest#testAddCourse,4,0,0.0,False
+com.example.lms.SampleTest#testEnrollStudent,2,0,0.0,False
