@@ -1,39 +1,146 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LMS Login</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <style>
-        body { font-family: Arial, sans-serif; background:#f4f4f9; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
-        .box { background:#fff; padding:24px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06); width:360px; max-width:94%; }
-        h2 { text-align:center; margin:0 0 12px; }
-        input { width:100%; padding:10px; margin:8px 0; border:1px solid #ddd; border-radius:6px; box-sizing:border-box; }
-        button { width:100%; padding:10px; margin-top:12px; border:none; background:#007bff; color:#fff; border-radius:6px; cursor:pointer; font-size:16px; }
-        button:hover { background:#0056b3; }
-        .small-link { display:block; text-align:center; margin-top:10px; color:#007bff; text-decoration:none; }
-        .msg { text-align:center; margin-top:10px; font-weight:600; min-height:20px; }
-        .hint { font-size:13px; color:#666; text-align:center; margin-top:8px; }
+        body {
+          margin: 0;
+          font-family: "Segoe UI", Arial, sans-serif;
+          background: linear-gradient(135deg, #f0f6ff 0%, #dfe9f3 100%);
+          display: flex;
+          flex-direction: column;
+          min-height: 100vh;
+        }
+        header {
+          background: #0d6efd;
+          color: #fff;
+          padding: 16px 0;
+          text-align: center;
+          font-size: 1.4rem;
+          font-weight: 600;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        footer {
+          background: #0d6efd;
+          color: #fff;
+          text-align: center;
+          padding: 10px 0;
+          margin-top: auto;
+          font-size: 0.9rem;
+        }
+        .container {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex: 1;
+        }
+        .card {
+          background: #fff;
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+          padding: 40px;
+          width: 380px;
+          max-width: 95%;
+          transition: transform 0.3s ease;
+        }
+        .card:hover {
+          transform: translateY(-3px);
+        }
+        h2 {
+          text-align: center;
+          margin-bottom: 20px;
+          color: #333;
+        }
+        input, select {
+          width: 100%;
+          padding: 12px;
+          margin: 8px 0;
+          border: 1px solid #ccc;
+          border-radius: 6px;
+          font-size: 15px;
+          transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+          border-color: #0d6efd;
+          outline: none;
+        }
+        button {
+          width: 100%;
+          padding: 12px;
+          background: #0d6efd;
+          color: #fff;
+          border: none;
+          border-radius: 6px;
+          font-size: 16px;
+          cursor: pointer;
+          margin-top: 10px;
+          transition: background 0.3s;
+        }
+        button:hover {
+          background: #0b5ed7;
+        }
+        .small-link {
+          display: block;
+          text-align: center;
+          margin-top: 10px;
+          color: #0d6efd;
+          text-decoration: none;
+          font-weight: 500;
+        }
+        .small-link:hover {
+          text-decoration: underline;
+        }
+        .msg {
+          text-align: center;
+          margin-top: 10px;
+          color: red;
+          font-weight: 600;
+        }
+        .image-box {
+          display: flex;
+          justify-content: center;
+          margin-bottom: 15px;
+        }
+        .image-box img {
+          width: 70px;
+          height: 70px;
+          border-radius: 50%;
+        }
     </style>
 </head>
 <body>
-<div class="box">
-    <h2>LMS Sign In</h2>
+<header>Learning Management System</header>
 
-    <!-- Spring Security expects POST /login with username & password -->
-    <form th:action="@{/login}" method="post" autocomplete="on">
-        <input type="text" name="username" placeholder="Email or username" required autofocus />
-        <input type="password" name="password" placeholder="Password" required />
-        <!-- CSRF token -->
-        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-        <button type="submit">Login</button>
-    </form>
+<div class="container">
+    <div class="card">
+        <div class="image-box">
+            <img th:src="@{/images/lms_icon.png}" alt="LMS Logo" />
+        </div>
+        <h2>Sign In</h2>
 
-    <!-- Show messages -->
-    <p th:if="${param.error}" class="msg">❌ Invalid username or password</p>
-    <p th:if="${param.logout}" class="msg" style="color:green">✅ You have been logged out</p>
+        <!-- ✅ Only ONE th:action -->
+        <form th:action="@{/login}" method="post">
+            <input type="text" name="username" placeholder="Email" required>
+            <input type="password" name="password" placeholder="Password" required>
 
-    <p class="hint">Don't have an account? <a th:href="@{/register}" class="small-link">Register here</a></p>
+            <!-- ✅ Role selection -->
+            <select name="role" required>
+                <option value="" disabled selected>Select Role</option>
+                <option value="ADMIN">Admin</option>
+                <option value="FACULTY">Faculty</option>
+                <option value="STUDENT">Student</option>
+            </select>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p th:if="${param.error}" class="msg">❌ Invalid email, password, or role</p>
+        <a th:href="@{/register}" class="small-link">Don't have an account? Register here</a>
+    </div>
 </div>
+
+<footer>© 2025 LMS Portal | All Rights Reserved</footer>
 </body>
 </html>

@@ -1,101 +1,46 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8"/>
-    <title>Student Dashboard</title>
-
-    <!-- CSRF meta tags -->
-    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
-    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
-
-    <style>
-        body { font-family: Arial, Helvetica, sans-serif; margin: 24px; }
-        h1 { margin-bottom: 6px; }
-        .card { max-width: 860px; padding: 12px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-        .small { width: 240px; }
-        ul { padding-left: 20px; }
-        .muted { color: #666; font-size: 0.95rem; }
-    </style>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
-<div class="card">
-    <h1>Student Dashboard</h1>
-    <p class="muted">Welcome — view the courses you're enrolled in and available quizzes.</p>
+<div class="container-fluid">
+  <div class="row">
+    
+<nav class="col-12 col-md-3 col-lg-2 d-md-block bg-white sidebar collapse border-end min-vh-100 p-3">
+  <div class="d-flex align-items-center mb-3 mb-md-0 me-md-auto sidebar-brand">
+    <i class="bi bi-lightning-charge-fill text-primary me-2"></i>
+    <span>DashLite LMS</span>
+  </div>
+  <hr>
+  <ul class="nav nav-pills flex-column gap-1">
+    <li class="nav-item"><a class="nav-link" th:classappend="${active}=='dashboard' ? ' active' : ''" th:href="@{/student/dashboard}"><i class="bi bi-grid me-2"></i>Dashboard</a></li>
+    
+<li class="nav-item"><a class="nav-link" th:classappend="${active}=='courses' ? ' active' : ''" th:href="@{/student/courses}"><i class="bi bi-journal-text me-2"></i>My Courses</a></li>
+<li class="nav-item"><a class="nav-link" th:classappend="${active}=='assignments' ? ' active' : ''" th:href="@{/student/assignments}"><i class="bi bi-ui-checks-grid me-2"></i>Assignments</a></li>
 
-    <section>
-        <h2>My Courses</h2>
-        <div id="myCourses">Loading your courses...</div>
-    </section>
+    <li class="nav-item"><a class="nav-link" th:href="@{/logout}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+  </ul>
+</nav>
 
-    <section style="margin-top:18px">
-        <h2>Available Quizzes</h2>
-        <div id="myQuizzes">Loading quizzes...</div>
-    </section>
-
-    <!-- logout (POST with CSRF) -->
-    <form th:action="@{/logout}" method="post" style="margin-top:18px">
-        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-        <button type="submit" style="background:none;border:0;color:blue;text-decoration:underline;cursor:pointer">
-            Logout
-        </button>
-    </form>
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4" th:with="active='dashboard'">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 fw-bold m-0">Student Dashboard</h1>
+        <span class="text-muted">[[${username}]]</span>
+      </div>
+      
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-3"><div class="card p-3"><h6>My Courses</h6><div class="metric">[[${coursesCount}]]</div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="card p-3"><h6>Assignments</h6><div class="metric">[[${assignmentsCount}]]</div></div></div>
 </div>
 
-<script>
-    // read CSRF meta tags emitted by Thymeleaf (if present)
-    const csrfTokenMeta = document.querySelector('meta[name="_csrf"]');
-    const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
-    const csrfToken = csrfTokenMeta ? csrfTokenMeta.getAttribute('content') : null;
-    const csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
-
-    async function fetchJson(url, opts = {}) {
-        const r = await fetch(url, { credentials: 'same-origin', ...opts });
-        if (!r.ok) {
-            const text = await r.text().catch(()=>'');
-            const err = new Error('HTTP ' + r.status + (text ? ': ' + text : ''));
-            err.status = r.status;
-            err.body = text;
-            throw err;
-        }
-        return r.json();
-    }
-
-    async function loadCourses() {
-        const el = document.getElementById('myCourses');
-        try {
-            const courses = await fetchJson('/api/courses/my-courses');
-            if (!courses || courses.length === 0) {
-                el.innerHTML = '<p>No courses enrolled.</p>';
-                return;
-            }
-            el.innerHTML = '<ul>' + courses.map(c => `<li><strong>${escapeHtml(c.title || c.name)}</strong> — ${escapeHtml(c.description || '')}</li>`).join('') + '</ul>';
-        } catch (err) {
-            console.error('Failed to load courses:', err);
-            el.innerHTML = '<p>Unable to load courses.</p>';
-        }
-    }
-
-    async function loadQuizzes() {
-        const el = document.getElementById('myQuizzes');
-        try {
-            // adjust endpoint if your API uses a different path
-            const quizzes = await fetchJson('/api/quizzes/my-quizzes');
-            if (!quizzes || quizzes.length === 0) {
-                el.innerHTML = '<p>No quizzes available.</p>';
-                return;
-            }
-            el.innerHTML = '<ul>' + quizzes.map(q => `<li><strong>${escapeHtml(q.title)}</strong> — ${escapeHtml(q.description || '')}</li>`).join('') + '</ul>';
-        } catch (err) {
-            console.error('Failed to load quizzes:', err);
-            el.innerHTML = '<p>Unable to load quizzes.</p>';
-        }
-    }
-
-    function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-
-    // initialize
-    loadCourses();
-    loadQuizzes();
-</script>
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

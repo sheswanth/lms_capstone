@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Access Denied</title>
+<style>body{font-family:Inter,system-ui,Segoe UI;background:#f6f8fb;display:grid;place-items:center;height:100vh;color:#0f172a}
+.card{background:#fff;padding:32px;border-radius:16px;box-shadow:0 1px 0 rgba(16,24,40,.04),0 1px 2px rgba(16,24,40,.08);text-align:center}
+a{display:inline-block;margin-top:12px;text-decoration:none;color:#635bff}</style>
+</head><body>
+<div class="card"><h2>Access denied</h2><p>You don’t have permission to view this page.</p><a th:href="@{/login}">Back to Login</a></div>
+</body></html>

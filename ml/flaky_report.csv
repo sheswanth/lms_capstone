@@ -1,5 +1,9 @@
 test_name,recent_runs,recent_fails,fail_rate,is_flaky
-com.example.lms.LmsApplicationTests#contextLoads,4,0,0.0,False
-com.example.lms.SampleTest#testValidLogin,2,0,0.0,False
-com.example.lms.SampleTest#testAddCourse,4,0,0.0,False
-com.example.lms.SampleTest#testEnrollStudent,2,0,0.0,False
+com.example.lms.LmsApplicationTests#contextLoads,20,0,0.0,False
+com.example.lms.SampleTest#testValidLogin,4,0,0.0,False
+com.example.lms.SampleTest#testAddCourse,20,0,0.0,False
+com.example.lms.SampleTest#testEnrollStudent,4,0,0.0,False
+com.example.lms.EnrollmentTest#testDuplicateEnrollmentIgnored,15,0,0.0,False
+com.example.lms.EnrollmentTest#testStudentEnrollmentSucceeds,2,0,0.0,False
+com.example.lms.InstructorTest#testInstructorCanCreateCourse,2,0,0.0,False
+com.example.lms.InstructorTest#testCreatedCourseHasDefaults,15,0,0.0,False

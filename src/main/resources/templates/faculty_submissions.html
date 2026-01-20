@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submissions</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<div class="container py-4">
+  <a th:href="@{'/faculty/assignments'}" class="btn btn-outline-secondary btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+  <div class="card p-3 mb-3">
+    <h5 class="m-0" th:text="'Submissions - ' + ${assignment.title}">Submissions</h5>
+  </div>
+  <div class="card p-0">
+    <div class="table-responsive">
+      <table class="table mb-0 align-middle">
+        <thead><tr><th>ID</th><th>Student</th><th>File</th><th>Submitted</th><th>Score</th><th>Feedback</th><th>Action</th></tr></thead>
+        <tbody>
+        <tr th:each="s : ${submissions}">
+          <td th:text="${s.id}">1</td>
+          <td th:text="${s.student.email}">student</td>
+          <td><a th:href="@{'/uploads/' + ${s.filename}}"><i class="bi bi-paperclip"></i> Download</a></td>
+          <td th:text="${#dates.format(s.submittedAt, 'yyyy-MM-dd HH:mm')}">now</td>
+          <td th:text="${s.score}">-</td>
+          <td th:text="${s.feedback}">-</td>
+          <td>
+            <form th:action="@{'/faculty/submissions/' + ${s.id} + '/grade'}" method="post" class="d-flex gap-2">
+              <input type="number" name="score" min="0" max="100" class="form-control form-control-sm" placeholder="Score" required>
+              <input type="text" name="feedback" class="form-control form-control-sm" placeholder="Feedback">
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

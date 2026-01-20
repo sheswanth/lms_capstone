@@ -2,13 +2,13 @@ package com.example.lms.controller;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
+@RequestMapping("/admin")
 public class AdminController {
-
-    // serve admin dashboard Thymeleaf page
-    @GetMapping("/admin/dashboard")
-    public String adminDashboard() {
-        return "admin-dashboard";
+    @GetMapping("/dashboard")
+    public String dashboard() {
+        return "admin_dashboard";
     }
 }

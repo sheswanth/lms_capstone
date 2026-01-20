@@ -2,10 +2,11 @@ package com.example.lms.controller;
 
 import com.example.lms.model.User;
 import com.example.lms.repository.UserRepository;
-import com.example.lms.service.CourseService;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.example.lms.service.CourseService;
+
 
 @RestController
 @RequestMapping("/api/courses")
@@ -33,6 +34,7 @@ public class EnrollmentController {
         return ok ? ResponseEntity.status(HttpStatus.CREATED).build()
                 : ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Enroll failed");
     }
+
 
     @PostMapping("/{courseId}/unenroll")
     public ResponseEntity<?> unenroll(@PathVariable Long courseId, Authentication authentication) {

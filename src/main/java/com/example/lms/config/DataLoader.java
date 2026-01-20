@@ -2,41 +2,34 @@ package com.example.lms.config;
 
 import com.example.lms.model.User;
 import com.example.lms.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
-@Configuration
+@Component
 public class DataLoader implements CommandLineRunner {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    @Autowired
+    private UserRepository userRepository;
 
-    public DataLoader(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
-    @Transactional
-    public void run(String... args) throws Exception {
-        // Change these credentials if you want.
-        createIfMissing("admin@example.com", "Admin User", "pass123", "ADMIN");
-        createIfMissing("instructor@example.com", "Instructor User", "pass123", "INSTRUCTOR");
-        createIfMissing("student@example.com", "Student User", "pass123", "STUDENT");
-    }
+    public void run(String... args) {
+        // ✅ Check if default admin already exists
+        if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+            User admin = new User();
+            admin.setEmail("admin@gmail.com");
+            admin.setName("Admin");
+            admin.setPassword(passwordEncoder.encode("admin123"));
+            admin.setRole("ADMIN");
+            userRepository.save(admin);
 
-    private void createIfMissing(String email, String name, String plainPassword, String role) {
-        if (userRepository.findByEmail(email).isPresent()) {
-            return; // already exists - do nothing
+            System.out.println("✅ Default Admin created:");
+            System.out.println("   Email: admin@gmail.com");
+            System.out.println("   Password: admin123");
         }
-        User u = new User();
-        u.setName(name);
-        u.setEmail(email);
-        u.setPassword(passwordEncoder.encode(plainPassword));
-        u.setRole(role.toUpperCase());
-        userRepository.save(u);
-        System.out.println("Created user: " + email + " / role=" + role);
     }
 }
